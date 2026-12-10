@@ -1,4 +1,4 @@
-name: figcheck
+name: figcheck RAG number check
 description: Fail the build when an AI answer quotes a number that isn't in the source it cites.
 author: Brijesh Dubey
 branding:
