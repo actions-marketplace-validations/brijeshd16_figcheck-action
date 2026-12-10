@@ -1,0 +1,59 @@
+name: figcheck
+description: Fail the build when an AI answer quotes a number that isn't in the source it cites.
+author: Brijesh Dubey
+branding:
+  icon: check-circle
+  color: yellow
+
+inputs:
+  answers:
+    description: Answer files to check. Glob patterns work, one per line.
+    required: true
+  sources:
+    description: >
+      A folder of source files or a JSON file of id to text. Use {name} for a
+      folder per answer, e.g. "sources/{name}" for answers/trial.md.
+    required: true
+  allow-uncited:
+    description: Don't report sentences that have figures but no citation.
+    default: "false"
+  exact:
+    description: Turn off rounding, so 39% no longer matches 38.5%.
+    default: "false"
+  skip-years:
+    description: Leave four digit years out of the check.
+    default: "false"
+  fail-on-problems:
+    description: Fail the step when anything is found.
+    default: "true"
+  version:
+    description: figcheck version from PyPI. Empty means the latest.
+    default: ""
+
+outputs:
+  problems:
+    description: Number of problems found across all answers.
+    value: ${{ steps.check.outputs.problems }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.12"
+    - name: Install figcheck
+      shell: bash
+      run: pip install --quiet "figcheck${FIGCHECK_VERSION:+==$FIGCHECK_VERSION}"
+      env:
+        FIGCHECK_VERSION: ${{ inputs.version }}
+    - name: Check answers
+      id: check
+      shell: bash
+      run: python "$GITHUB_ACTION_PATH/check_answers.py"
+      env:
+        FC_ANSWERS: ${{ inputs.answers }}
+        FC_SOURCES: ${{ inputs.sources }}
+        FC_ALLOW_UNCITED: ${{ inputs.allow-uncited }}
+        FC_EXACT: ${{ inputs.exact }}
+        FC_SKIP_YEARS: ${{ inputs.skip-years }}
+        FC_FAIL: ${{ inputs.fail-on-problems }}

@@ -1,0 +1,40 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Good answer passes
+        uses: ./
+        with:
+          answers: tests/answers/good.md
+          sources: tests/sources/good
+
+      - name: Bad answer is reported
+        id: bad
+        uses: ./
+        with:
+          answers: tests/answers/bad.md
+          sources: tests/sources/{name}
+          fail-on-problems: "false"
+
+      - name: Three problems found
+        run: test "${{ steps.bad.outputs.problems }}" = "3"
+
+      - name: Bad answer fails the step
+        id: strict
+        continue-on-error: true
+        uses: ./
+        with:
+          answers: tests/answers/bad.md
+          sources: tests/sources/bad
+
+      - name: The strict step failed
+        run: test "${{ steps.strict.outcome }}" = "failure"
